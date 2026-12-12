@@ -31,8 +31,8 @@ button:focus-visible,label:focus-within{outline:2px solid #fff;outline-offset:3p
 .field{display:block;margin-bottom:18px}
 .field span{display:block;font-size:14px;color:#aaa;margin-bottom:6px}
 .field input[type=text]{width:100%;font-size:17px;padding:14px;border-radius:12px;border:1px solid #333;background:#1c1c1e;color:#fff}
-.pick{display:flex;align-items:center;gap:12px;padding:14px;border-radius:12px;background:#1c1c1e;border:1px solid #333;min-height:56px;cursor:pointer}
-.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px;border-radius:12px;background:#1c1c1e;border:1px solid #333;min-height:56px;cursor:pointer}
+.pick input{order:3;flex-basis:100%;font-size:15px;color:#c7c7cc;padding:10px;border-radius:10px;background:#2c2c2e}
 .pick b{font-weight:600}
 .pick small{color:#8e8e93;display:block;font-size:13px}
 .pick.ok{border-color:var(--green)}
@@ -134,12 +134,13 @@ const swap=()=>{swapped=!swapped;const a=swapped?self:rv,b=swapped?rv:self;big.a
 
 const fmt=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,'0');return (h?h+':':'')+p(m)+':'+p(x)};
 
-$('fv').addEventListener('change',e=>{
-  const f=e.target.files[0];if(!f)return;
+const onV=e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
   if(vURL)URL.revokeObjectURL(vURL);
   vURL=URL.createObjectURL(f);rv.src=vURL;rv.load();
-  $('pvs').textContent=f.name;$('pv').classList.add('ok');$('go').disabled=false;
-});
+  $('pvs').textContent=f.name+' ✓';$('pv').classList.add('ok');$('go').disabled=false;
+};
+$('fv').addEventListener('change',onV);$('fv').addEventListener('input',onV);
 $('fs').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;
   if(sURL)URL.revokeObjectURL(sURL);
