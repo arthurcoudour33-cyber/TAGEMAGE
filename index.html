@@ -96,7 +96,8 @@ button:focus-visible,label:focus-within{outline:2px solid #fff;outline-offset:3p
 .cb.end{background:var(--red)}
 </style>
 <section id="call" class="screen">
-  <div id="big"><video id="rv" playsinline loop></video></div>
+  <div id="big"><video id="rv" playsinline webkit-playsinline loop preload="auto"></video></div>
+  <div id="msg" style="position:absolute;left:20px;right:20px;top:45%;text-align:center;color:#c7c7cc;font-size:15px;z-index:2;pointer-events:none"></div>
   <div class="hud bar-top"><b id="cn">Frérot</b><span id="tm">00:00</span></div>
   <div id="me"><div id="self"><svg width="48" height="48" viewBox="0 0 24 24" fill="#636366"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg></div></div>
   <div class="hud ctl">
@@ -136,7 +137,7 @@ const fmt=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60)
 $('fv').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;
   if(vURL)URL.revokeObjectURL(vURL);
-  vURL=URL.createObjectURL(f);rv.src=vURL;
+  vURL=URL.createObjectURL(f);rv.src=vURL;rv.load();
   $('pvs').textContent=f.name;$('pv').classList.add('ok');$('go').disabled=false;
 });
 $('fs').addEventListener('change',e=>{
@@ -163,6 +164,8 @@ async function startCam(){
     self.appendChild(v);v.play().catch(()=>{});
   }catch(_){cam=null}
 }
+rv.addEventListener('error',()=>{$('msg').textContent='Format de vidéo non lu par le navigateur'});
+rv.addEventListener('playing',()=>{$('msg').textContent=''});
 const setName=()=>{const n=$('nm').value.trim()||'Contact';$('rn').textContent=n;$('cn').textContent=n;$('ini').textContent=n.charAt(0).toUpperCase()};
 
 $('go').addEventListener('click',()=>{setName();show('ring');if(vURL)rv.load()});
@@ -170,8 +173,9 @@ $('decl').addEventListener('click',()=>show('setup'));
 
 $('acc').addEventListener('click',()=>{
   show('call');
-  rv.muted=false;rv.currentTime=0;
-  if(vURL)rv.play().catch(()=>{rv.muted=true;rv.play().catch(()=>{});$('bspk').classList.add('act2')});
+  try{if(rv.readyState>0)rv.currentTime=0}catch(_){}
+  $('msg').textContent=vURL?'':'Aucune vidéo choisie';
+  if(vURL){rv.muted=true;const p=rv.play();if(p)p.then(()=>{rv.muted=false;if(rv.paused)rv.play().catch(()=>{})}).catch(e=>{$('msg').textContent='La vidéo ne se lance pas ('+(e&&e.name||'erreur')+'). Touche le bouton son.'});}
   if(swapped)swap();
   if(sURL){const v=self.querySelector('video');if(v)v.play().catch(()=>{})}else startCam();
   const d=document.documentElement;
