@@ -45,10 +45,10 @@ button:focus-visible,label:focus-within{outline:2px solid #fff;outline-offset:3p
     <h1>Appel vidéo</h1>
     <p>Choisis la vidéo de la personne, elle passera en boucle pendant l'appel.</p>
     <label class="field"><span>Nom affiché</span><input id="nm" type="text" value="Frérot" autocomplete="off"></label>
-    <label class="pick" id="pv"><input id="fv" type="file" accept="video/*"><svg width="28" height="28" viewBox="0 0 24 24" fill="#34c759"><path d="M4 6h11a2 2 0 0 1 2 2v1.5l4-2.5v10l-4-2.5V16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg><div><b>Vidéo de la personne</b><small id="pvs">Obligatoire</small></div></label>
+    <label class="pick" id="pv"><input id="fv" type="file" accept="video/*"><svg width="28" height="28" viewBox="0 0 24 24" fill="#34c759"><path d="M4 6h11a2 2 0 0 1 2 2v1.5l4-2.5v10l-4-2.5V16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg><div><b>Vidéo de la personne</b><small id="pvs">La vidéo Facebook enregistrée dans tes photos</small></div></label>
     <div style="height:12px"></div>
     <label class="pick" id="ps"><input id="fs" type="file" accept="image/*,video/*"><svg width="28" height="28" viewBox="0 0 24 24" fill="#8e8e93"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg><div><b>Ta vignette</b><small id="pss">Laisse vide pour ta caméra en direct</small></div></label>
-    <button class="go" id="go" disabled>Lancer l'appel</button>
+    <button class="go" id="go">Lancer l'appel</button>
     <div class="note">Ta caméra frontale s'affiche en direct dans la vignette quand la page est ouverte dans Safari ou Chrome sur une adresse https. Rien n'est envoyé&nbsp;: tout reste sur ton téléphone.</div>
   </div>
 </section>
@@ -165,13 +165,13 @@ async function startCam(){
 }
 const setName=()=>{const n=$('nm').value.trim()||'Contact';$('rn').textContent=n;$('cn').textContent=n;$('ini').textContent=n.charAt(0).toUpperCase()};
 
-$('go').addEventListener('click',()=>{setName();show('ring');rv.load()});
+$('go').addEventListener('click',()=>{setName();show('ring');if(vURL)rv.load()});
 $('decl').addEventListener('click',()=>show('setup'));
 
 $('acc').addEventListener('click',()=>{
   show('call');
   rv.muted=false;rv.currentTime=0;
-  rv.play().catch(()=>{rv.muted=true;rv.play().catch(()=>{});$('bspk').classList.add('act2')});
+  if(vURL)rv.play().catch(()=>{rv.muted=true;rv.play().catch(()=>{});$('bspk').classList.add('act2')});
   if(swapped)swap();
   if(sURL){const v=self.querySelector('video');if(v)v.play().catch(()=>{})}else startCam();
   const d=document.documentElement;
