@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Appel vidéo</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Frérot">
+<meta name="theme-color" content="#000000">
+<meta name="claude:search" content="Une fausse interface d'appel vidéo plein écran pour téléphone. On choisit une vidéo depuis l'appareil, elle tourne en boucle comme l'image de la personne qu'on appelle, avec un écran d'appel entrant, un chronomètre, une vignette de soi déplaçable et une barre de boutons. Style d'appel vidéo mobile sombre, façon simulateur d'appel.">
+<style>
+:root{color-scheme:dark;--red:#ff3b30;--green:#34c759;--glass:rgba(40,40,44,.62)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#fff;font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible,label:focus-within{outline:2px solid #fff;outline-offset:3px}
+.screen{position:fixed;inset:0;display:none}
+.screen.on{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<script>window.PRESET="video.mp4"</script>
+
+<style>
+#setup{background:#111;overflow-y:auto}
+#setup .in{max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 40px) 20px 40px}
+#setup h1{font-size:34px;line-height:1.05;margin:0 0 8px;font-weight:700}
+#setup p{color:#aaa;margin:0 0 28px}
+.field{display:block;margin-bottom:18px}
+.field span{display:block;font-size:14px;color:#aaa;margin-bottom:6px}
+.field input[type=text]{width:100%;font-size:17px;padding:14px;border-radius:12px;border:1px solid #333;background:#1c1c1e;color:#fff}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px;border-radius:12px;background:#1c1c1e;border:1px solid #333;min-height:56px;cursor:pointer}
+.pick input{order:3;flex-basis:100%;font-size:15px;color:#c7c7cc;padding:10px;border-radius:10px;background:#2c2c2e}
+.pick b{font-weight:600}
+.pick small{color:#8e8e93;display:block;font-size:13px}
+.pick.ok{border-color:var(--green)}
+.go{width:100%;margin-top:10px;padding:16px;border-radius:14px;background:var(--green);font-size:17px;font-weight:600}
+.go:disabled{opacity:.35;cursor:default}
+.note{font-size:13px;color:#8e8e93;margin-top:18px}
+</style>
+<section id="setup" class="screen on">
+  <div class="in">
+    <h1>Appel vidéo</h1>
+    <p>Choisis la vidéo de la personne, elle passera en boucle pendant l'appel.</p>
+    <label class="field"><span>Nom affiché</span><input id="nm" type="text" value="Frérot" autocomplete="off"></label>
+    <label class="pick" id="pv"><input id="fv" type="file" accept="video/*"><svg width="28" height="28" viewBox="0 0 24 24" fill="#34c759"><path d="M4 6h11a2 2 0 0 1 2 2v1.5l4-2.5v10l-4-2.5V16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg><div><b>Vidéo de la personne</b><small id="pvs">La vidéo Facebook enregistrée dans tes photos</small></div></label>
+    <div style="height:12px"></div>
+    <label class="pick" id="ps"><input id="fs" type="file" accept="image/*,video/*"><svg width="28" height="28" viewBox="0 0 24 24" fill="#8e8e93"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg><div><b>Ta vignette</b><small id="pss">Laisse vide pour ta caméra en direct</small></div></label>
+    <button class="go" id="go">Lancer l'appel</button>
+    <div class="note">Ta caméra frontale s'affiche en direct dans la vignette quand la page est ouverte dans Safari ou Chrome sur une adresse https. Rien n'est envoyé&nbsp;: tout reste sur ton téléphone.</div>
+  </div>
+</section>
+
+<style>
+#ring{background:radial-gradient(120% 80% at 50% 0%,#3a3a3c,#0b0b0c)}
+#ring .top{position:absolute;top:calc(env(safe-area-inset-top) + 70px);left:0;right:0;text-align:center}
+.av{width:110px;height:110px;border-radius:50%;margin:0 auto 18px;background:#636366;display:grid;place-items:center;font-size:46px;font-weight:600}
+#ring h2{font-size:34px;font-weight:400;margin:0}
+#ring .sub{color:#c7c7cc;margin-top:6px;font-size:17px}
+.acts{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 60px);display:flex;justify-content:space-around;padding:0 30px}
+.act{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:14px;background:none}
+.act i{width:72px;height:72px;border-radius:50%;display:grid;place-items:center}
+.act.no i{background:var(--red)}
+.act.yes i{background:var(--green);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+</style>
+<section id="ring" class="screen">
+  <div class="top"><div class="av" id="ini">F</div><h2 id="rn">Frérot</h2><div class="sub">Appel vidéo…</div></div>
+  <div class="acts">
+    <button class="act no" id="decl"><i><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M12 9c-3.2 0-6.2.9-8.6 2.6-.6.4-.8 1.2-.4 1.8l1.3 2c.4.6 1.1.8 1.7.5l2.3-1.1c.5-.2.8-.8.7-1.3l-.3-1.6c2-.6 4.6-.6 6.6 0l-.3 1.6c-.1.5.2 1.1.7 1.3l2.3 1.1c.6.3 1.3.1 1.7-.5l1.3-2c.4-.6.2-1.4-.4-1.8C18.2 9.9 15.2 9 12 9z"/></svg></i>Refuser</button>
+    <button class="act yes" id="acc"><i><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M4 6h11a2 2 0 0 1 2 2v1.5l4-2.5v10l-4-2.5V16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg></i>Accepter</button>
+  </div>
+</section>
+
+<style>
+#call{background:#000}
+#big{position:absolute;inset:0}
+#rv,#self{display:grid;place-items:center;width:100%;height:100%;object-fit:cover;background:#1c1c1e}
+#rv{display:block;background:#000}
+#self img,#self video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#self.off>*{visibility:hidden}
+.hud{transition:opacity .3s}
+.hide .hud{opacity:0;pointer-events:none}
+.bar-top{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 14px) 16px 40px;text-align:center;background:linear-gradient(rgba(0,0,0,.45),transparent);text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.bar-top b{display:block;font-size:20px;font-weight:600}
+.bar-top span{font-size:15px;color:#e5e5ea;font-variant-numeric:tabular-nums}
+#me{position:absolute;top:calc(env(safe-area-inset-top) + 80px);right:14px;width:28vw;max-width:140px;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:#2c2c2e;box-shadow:0 4px 18px rgba(0,0,0,.5);touch-action:none;display:grid;place-items:center;z-index:3}
+#me>*{pointer-events:none}
+.ctl{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 18px);max-width:440px;margin:0 auto;background:var(--glass);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-radius:28px;padding:14px 10px;display:flex;justify-content:space-around;z-index:4}
+.cb{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center}
+.cb.act2{background:#fff}
+.cb.act2 svg{fill:#000}
+.cb svg{fill:#fff}
+.cb.end{background:var(--red)}
+</style>
+<section id="call" class="screen">
+  <div id="big"><video id="rv" playsinline webkit-playsinline loop preload="auto"></video></div>
+  <div id="msg" style="position:absolute;left:20px;right:20px;top:45%;text-align:center;color:#c7c7cc;font-size:15px;z-index:2;pointer-events:none"></div>
+  <div class="hud bar-top"><b id="cn">Frérot</b><span id="tm">00:00</span></div>
+  <div id="me"><div id="self"><svg width="48" height="48" viewBox="0 0 24 24" fill="#636366"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg></div></div>
+  <div class="hud ctl">
+    <button class="cb" id="bmic" aria-label="Micro"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg></button>
+    <button class="cb" id="bcam" aria-label="Caméra"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M4 6h11a2 2 0 0 1 2 2v1.5l4-2.5v10l-4-2.5V16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg></button>
+    <button class="cb" id="bspk" aria-label="Son"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg></button>
+    <button class="cb" id="bflip" aria-label="Retourner"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M9 4 7 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3l-2-2H9zm3 4a5 5 0 0 1 4.6 3H19l-3 3-3-3h1.8A3 3 0 0 0 9.2 12H7.3A5 5 0 0 1 12 8zm-5 5 3 3H8.2A3 3 0 0 0 14.8 15h1.9A5 5 0 0 1 7.4 16H5l2-3z"/></svg></button>
+    <button class="cb end" id="bend" aria-label="Raccrocher"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M12 9c-3.2 0-6.2.9-8.6 2.6-.6.4-.8 1.2-.4 1.8l1.3 2c.4.6 1.1.8 1.7.5l2.3-1.1c.5-.2.8-.8.7-1.3l-.3-1.6c2-.6 4.6-.6 6.6 0l-.3 1.6c-.1.5.2 1.1.7 1.3l2.3 1.1c.6.3 1.3.1 1.7-.5l1.3-2c.4-.6.2-1.4-.4-1.8C18.2 9.9 15.2 9 12 9z"/></svg></button>
+  </div>
+</section>
+
+<style>
+#ended{background:#111;text-align:center}
+#ended .in{position:absolute;top:40%;left:0;right:0;transform:translateY(-50%)}
+#ended h2{font-size:28px;font-weight:600;margin:0 0 6px}
+#ended p{color:#8e8e93;margin:0 0 30px;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;padding:0 20px}
+.row button{padding:14px 22px;border-radius:14px;background:#2c2c2e;font-size:16px;font-weight:600;min-height:48px}
+.row .g{background:var(--green)}
+</style>
+<section id="ended" class="screen">
+  <div class="in"><h2>Appel terminé</h2><p id="dur">00:00</p>
+  <div class="row"><button class="g" id="again">Rappeler</button><button id="back">Réglages</button></div></div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const show=id=>{for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id)};
+let vURL=null,sURL=null,sType='',t0=0,tick=null;
+const rv=$('rv'),me=$('me'),self=$('self'),big=$('big');
+let swapped=false;
+const swap=()=>{swapped=!swapped;const a=swapped?self:rv,b=swapped?rv:self;big.appendChild(a);me.appendChild(b);rv.play().catch(()=>{});const v=self.querySelector('video');if(v)v.play().catch(()=>{})};
+
+const fmt=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,'0');return (h?h+':':'')+p(m)+':'+p(x)};
+
+const onV=e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  if(vURL)URL.revokeObjectURL(vURL);
+  vURL=URL.createObjectURL(f);rv.src=vURL;rv.load();
+  $('pvs').textContent=f.name+' ✓';$('pv').classList.add('ok');$('go').disabled=false;
+};
+$('fv').addEventListener('change',onV);$('fv').addEventListener('input',onV);
+$('fs').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  if(sURL)URL.revokeObjectURL(sURL);
+  sURL=URL.createObjectURL(f);sType=f.type.startsWith('video')?'video':'img';
+  $('pss').textContent=f.name;$('ps').classList.add('ok');
+  self.textContent='';
+  const el=document.createElement(sType);el.src=sURL;
+  if(sType==='video'){el.muted=true;el.loop=true;el.playsInline=true;el.autoplay=true;el.setAttribute('playsinline','')}
+  self.appendChild(el);
+});
+
+let cam=null,facing='user';
+const stopCam=()=>{if(cam){cam.getTracks().forEach(t=>t.stop());cam=null}};
+async function startCam(){
+  stopCam();
+  try{
+    cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});
+    self.textContent='';
+    const v=document.createElement('video');
+    v.muted=true;v.playsInline=true;v.autoplay=true;v.setAttribute('playsinline','');
+    v.srcObject=cam;if(facing!=='user')v.style.transform='none';
+    self.appendChild(v);v.play().catch(()=>{});
+  }catch(_){cam=null}
+}
+rv.addEventListener('error',()=>{$('msg').textContent='Format de vidéo non lu par le navigateur'});
+rv.addEventListener('playing',()=>{$('msg').textContent=''});
+const setName=()=>{const n=$('nm').value.trim()||'Contact';$('rn').textContent=n;$('cn').textContent=n;$('ini').textContent=n.charAt(0).toUpperCase()};
+
+$('go').addEventListener('click',()=>{setName();show('ring');if(vURL)rv.load()});
+$('decl').addEventListener('click',()=>show('setup'));
+
+$('acc').addEventListener('click',()=>{
+  show('call');
+  try{if(rv.readyState>0)rv.currentTime=0}catch(_){}
+  $('msg').textContent=vURL?'':'Aucune vidéo choisie';
+  if(vURL){rv.muted=true;const p=rv.play();if(p)p.then(()=>{rv.muted=false;if(rv.paused)rv.play().catch(()=>{})}).catch(e=>{$('msg').textContent='La vidéo ne se lance pas ('+(e&&e.name||'erreur')+'). Touche le bouton son.'});}
+  if(swapped)swap();
+  if(sURL){const v=self.querySelector('video');if(v)v.play().catch(()=>{})}else startCam();
+  const d=document.documentElement;
+  try{const r=d.requestFullscreen||d.webkitRequestFullscreen;if(r)Promise.resolve(r.call(d)).catch(()=>{})}catch(_){}
+  t0=Date.now();$('tm').textContent='00:00';
+  clearInterval(tick);tick=setInterval(()=>{$('tm').textContent=fmt((Date.now()-t0)/1000)},500);
+  $('call').classList.remove('hide');
+});
+
+$('call').addEventListener('click',e=>{if(e.target.closest('.ctl')||e.target.closest('#me'))return;$('call').classList.toggle('hide')});
+
+$('bmic').addEventListener('click',e=>e.currentTarget.classList.toggle('act2'));
+$('bcam').addEventListener('click',e=>{e.currentTarget.classList.toggle('act2');self.classList.toggle('off')});
+$('bspk').addEventListener('click',e=>{rv.muted=!rv.muted;e.currentTarget.classList.toggle('act2',rv.muted);if(rv.paused)rv.play().catch(()=>{})});
+$('bflip').addEventListener('click',()=>{if(cam){facing=facing==='user'?'environment':'user';startCam();return}const m=self.querySelector('img,video');if(m)m.style.transform=m.style.transform==='none'?'':'none'});
+
+$('bend').addEventListener('click',()=>{
+  rv.pause();clearInterval(tick);stopCam();
+  $('dur').textContent=fmt((Date.now()-t0)/1000);
+  try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(_){}
+  show('ended');
+});
+$('again').addEventListener('click',()=>show('ring'));
+$('back').addEventListener('click',()=>show('setup'));
+if(window.PRESET){vURL=window.PRESET;rv.src=vURL;rv.load();$('pvs').textContent='Vidéo intégrée ✓';$('pv').classList.add('ok');setName();show('ring')}
+
+let drag=null;
+me.addEventListener('pointerdown',e=>{const r=me.getBoundingClientRect();drag={dx:e.clientX-r.left,dy:e.clientY-r.top,x:e.clientX,y:e.clientY};me.setPointerCapture(e.pointerId)});
+me.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const w=me.offsetWidth,h=me.offsetHeight;
+  const x=Math.max(8,Math.min(innerWidth-w-8,e.clientX-drag.dx)),y=Math.max(8,Math.min(innerHeight-h-8,e.clientY-drag.dy));
+  me.style.left=x+'px';me.style.top=y+'px';me.style.right='auto';
+});
+me.addEventListener('pointerup',e=>{
+  if(!drag)return;const tap=Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8;drag=null;
+  if(tap){swap();return}
+  const r=me.getBoundingClientRect(),w=r.width,h=r.height,pad=14;
+  const left=r.left+w/2<innerWidth/2?pad:innerWidth-w-pad;
+  const top=r.top+h/2<innerHeight/2?Math.max(pad,r.top):Math.min(innerHeight-h-pad-110,r.top);
+  me.style.transition='left .25s,top .25s';me.style.left=left+'px';me.style.top=top+'px';
+  setTimeout(()=>me.style.transition='',260);
+});
+}
+</script>
+</body>
+</html>

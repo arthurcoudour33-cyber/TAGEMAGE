@@ -201,6 +201,7 @@ $('bend').addEventListener('click',()=>{
 });
 $('again').addEventListener('click',()=>show('ring'));
 $('back').addEventListener('click',()=>show('setup'));
+if(window.PRESET){vURL=window.PRESET;rv.src=vURL;rv.load();$('pvs').textContent='Vidéo intégrée ✓';$('pv').classList.add('ok');setName();show('ring')}
 
 let drag=null;
 me.addEventListener('pointerdown',e=>{const r=me.getBoundingClientRect();drag={dx:e.clientX-r.left,dy:e.clientY-r.top,x:e.clientX,y:e.clientY};me.setPointerCapture(e.pointerId)});
